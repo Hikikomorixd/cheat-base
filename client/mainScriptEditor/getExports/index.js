@@ -16,10 +16,12 @@ window.getSortedExports = () => {
 
 // сори за ебланство но import вызывается раньше чем export))
 requestAnimationFrame(() => {
-    modifications.push(code => {
+    // 2026-11-28: именованная функция (не стрелочная) — иначе .name read-only в strict-режиме
+    function getExports(code) {
         return code.replace(
-            /(?<begin>(?<exports>[\w$])+=\{\};)(?<end>function [\w$]+\([\w$]+\)\{var [\w$]+=[\w$]+\[[\w$]+\];if\(void 0!==[\w$]+\)return [\w$]+\.[\w$]+;)/,
+            /(?<begin>(?<exports>[\w$]+)={};)(?<end>function [\w$]+\([\w$]+\)\{var [\w$]+=[\w$]+\[[\w$]+\];if\(void 0!==[\w$]+\)return [\w$]+\.[\w$]+;)/,
             '$<begin>window.exports=$<exports>;$<end>'
         );
-    });
+    }
+    modifications.push(getExports);
 });

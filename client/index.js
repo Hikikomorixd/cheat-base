@@ -10,6 +10,12 @@ import { scriptLoader } from './scriptLoader';
 import './formatter';
 import { editScript } from './mainScriptEditor';
 
+// 2026-11-28: ?noedit=1|список фиксеров — до того, как setPathName перезапишет query.
+try {
+    const __cbNoEdit = new URLSearchParams(location.search).get('noedit');
+    if (__cbNoEdit) window.__cbNoEdit = __cbNoEdit;
+} catch (e) { /* ignore */ }
+
 try {
     await fetch('https://google.com');
     window.proxy = '';
@@ -45,7 +51,9 @@ switch (getStartupType()) {
     case 'public-deploy':
         const server = +location.pathname.replace('/public-deploy', '');
 
-        if (server > 0 && server < 10) {
+        // 2026-11-28: расширен диапазон стендов — public-deploy10 и выше
+        // тоже тестовые площадки (у пользователя стенд 10).
+        if (server > 0 && server < 20) {
             const url = servers['public-deploy'].url.replace('[n]', server);
             setPathName(
                 location.pathname +

@@ -1,18 +1,48 @@
-import regex from './regex.js';
-import { find, regexFinder, prototypeHook } from '../../../shared/utils.js';
 import { cheatBase } from '../..';
 
+// 2026-11-28: в новом билде GameMode — НЕ класс, а именованная сущность мира:
+// world.yz4(name). Regex-хук 2025 (GameMode.prototype.initComponent) здесь
+// не живёт. Держим поллинг: как только мир есть — снимаем GameMode/HUD по
+// именам. Всё обёрнуто в try/catch (правило хрупкости: пропустить, не ронять).
+
+let timer = null;
+
 export default () => {
-    const initComponent = regexFinder(GameMode.prototype, regex.initComponent);
+    if (timer) {
+        return;
+    }
 
-    prototypeHook(GameMode, initComponent[0], function () {
-        if (!cheatBase.battleClasses.gameMode) {
-            cheatBase.battleClasses.gameMode = this;
-            cheatBase.battleClasses.game = find(this, 'entity')?.[1];
+    const tryCapture = () => {
+        const world = cheatBase.battleClasses.world;
 
-            setTimeout(() => {
-                cheatBase.battleClasses.hud = find(this, 'entity:0')?.[1];
-            }, 100);
+        if (!world || typeof world.yz4 !== 'function') {
+            return;
         }
-    });
+
+        try {
+            if (!cheatBase.battleClasses.gameMode) {
+                const gameMode = world.yz4('GameMode');
+                if (gameMode) {
+                    cheatBase.battleClasses.gameMode = gameMode;
+                    cheatBase.battleClasses.game = gameMode;
+                }
+            }
+        } catch (error) {
+            // мир ещё инициализируется — повторим на следующем тике;
+        }
+
+        try {
+            if (!cheatBase.battleClasses.hud) {
+                const hud = world.yz4('HUD');
+                if (hud) {
+                    cheatBase.battleClasses.hud = hud;
+                }
+            }
+        } catch (error) {
+            // см. выше;
+        }
+    };
+
+    tryCapture();
+    timer = setInterval(tryCapture, 800);
 };

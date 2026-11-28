@@ -13,6 +13,12 @@
         <meta name="google" content="notranslate" />
         <meta name="renderer" content="webkit" />
         <style>
+            /* 2026-11-28: оригинальный play-экран задаёт safe-area переменные;
+               без них .wrapper имеет нулевую ширину и главное меню не рендерится. */
+            :root {
+                --sar: env(safe-area-inset-right, 0px);
+                --sal: env(safe-area-inset-left, 0px);
+            }
             @font-face {
                 font-family: RubikRegular;
                 src: url('/public/fonts/Rubik-Regular.woff') format('woff2'),
@@ -102,23 +108,53 @@
         <style id="media"></style>
     </head>
     <body>
-        <div id="preloader">
+        <!-- 2026-11-28: структура body синхронизирована с реальной страницей tankionline.com/play.
+             Новый билд (Kotlin/JS) делает document.getElementById("app-root") и падает
+             NullPointerException, если #app-root нет внутри #root. -->
+        <div id="preloader" class="preloader">
             <img class="logo" src="/public/image/logo.svg" />
             <div class="progress"></div>
             <div class="loading-text" id="loading-text">&nbsp;</div>
         </div>
-        <div id="modal-root"></div>
-        <div id="root" class="wrapper"></div>
+        <div id="root" class="wrapper">
+            <div id="app-root"></div>
+            <div id="modal-root"></div>
+        </div>
         <script>
+            // Синхронизировано с инлайн-скриптом index.html tankionline.com (2026-11-27).
+            // Новый билд игры (main.65064b57.js) жёстко требует window.analytics,
+            // window.isRussia и обновлённый window.tankiBuildConstants — иначе main.js
+            // падает: TypeError: Cannot read properties of undefined (reading 'yametrica').
+            // Счётчики локально отключены, чтобы не слать трафик на yandex/google.
             window.tankiBuildConstants = {
-                copyrightYear: 2024,
-                isBuildForChina: false
+                copyrightYear: 2026,
+                isBuildForChina: false,
+                isProduction: true,
+                appLink: 'https://app.tankionline.com'
             };
-            window.isRuLocale =
-                new URLSearchParams(document.location.search).get('locale') ==
-                    'ru' ||
-                window.localStorage['language_store_key'] == 'RU' ||
-                window.navigator.languages.includes('ru');
+            window.analytics = {
+                yametrica: { enabled: false, id: 10288858 },
+                ga: { enabled: false, id: 'G-46NQ0MGBHB' }
+            };
+
+            function detectIsRussia() {
+                if (typeof window.isRussia === 'boolean') {
+                    return window.isRussia;
+                }
+
+                const queryLocale = (new URLSearchParams(document.location.search)).get('locale');
+                const storageLocale = window.localStorage['language_store_key'];
+                const browserLanguages = Array.isArray(window.navigator.languages)
+                    ? window.navigator.languages
+                    : [window.navigator.language || ''];
+
+                return (queryLocale != null && queryLocale.toLowerCase().startsWith('ru'))
+                    || (typeof storageLocale === 'string' && storageLocale.toUpperCase().startsWith('RU'))
+                    || browserLanguages.some((lang) => String(lang).toLowerCase().startsWith('ru'));
+            }
+
+            window.isRussia = detectIsRussia();
+            window.isRuLocale = window.isRussia;
             const loadingText = document.getElementById('loading-text');
             loadingText.innerText = getLoadingText();
             if (!window.tankiBuildConstants.isBuildForChina) {

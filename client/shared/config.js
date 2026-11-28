@@ -80,11 +80,15 @@ const unflattenObject = obj => {
     return result;
 };
 
+// 2026-11-28 (stealth): ключи в localStorage под нейтральным префиксом,
+// чтобы не светить название в хранилище страницы.
+const STORAGE_PREFIX = 'alt.game.';
+
 export const saveConfig = () => {
     const flattenedConfig = flattenObject(config);
 
     for (const [key, value] of Object.entries(flattenedConfig)) {
-        localStorage.setItem(key, value);
+        localStorage.setItem(STORAGE_PREFIX + key, value);
     }
 };
 
@@ -92,7 +96,7 @@ const loadConfig = () => {
     const flattenedConfig = flattenObject(config);
 
     for (const key of Object.keys(flattenedConfig)) {
-        const storedValue = localStorage.getItem(key);
+        const storedValue = localStorage.getItem(STORAGE_PREFIX + key);
 
         if (storedValue !== null) {
             flattenedConfig[key] =

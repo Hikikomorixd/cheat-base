@@ -6,6 +6,7 @@
 // @run-at      document-start
 // ==/UserScript==
 
-addEventListener('cheat-base-ready', cheatBase => {
-    console.log(cheatBase);
+// 2026-11-28: нейтральное имя события (stealth); глобальный объект — window.cb / window.cheatBase
+addEventListener('cb-init-done', cheatBase => {
+    console.log(window.cb);
 });

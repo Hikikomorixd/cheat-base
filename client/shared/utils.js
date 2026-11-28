@@ -269,10 +269,22 @@ export const defineProperties = (kotlinClass, names) => {
             return;
         }
 
-        properties[name] = createProperty(find(object, `i:${index}`)[0]);
+        // 2026-11-28: правило хрупкости — раскладка полей в новом билде может
+        // отличаться; пропускаем недостающее поле, а не роняем весь фиксер.
+        try {
+            const found = find(object, `i:${index}`);
+
+            if (found?.[0]) {
+                properties[name] = createProperty(found[0]);
+            }
+        } catch (e) {
+            // поле не найдено — пропускаем;
+        }
     });
 
-    Object.defineProperties(kotlinClass.prototype, properties);
+    if (Object.keys(properties).length) {
+        Object.defineProperties(kotlinClass.prototype, properties);
+    }
 };
 
 export const createQueryString = objectParams => {
